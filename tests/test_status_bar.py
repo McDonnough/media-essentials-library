@@ -94,7 +94,10 @@ def test_update_hint_only_underlines_version_number():
     asyncio.run(run_test())
 
 
-def test_update_hint_updates_mounted_start_screen_status_bar():
+def test_update_hint_updates_mounted_start_screen_status_bar(monkeypatch):
+    # Textual dispatches the base app's mount handler as well.
+    monkeypatch.setattr("media_essentials_library.app.check_for_update", lambda: None)
+
     async def run_test() -> None:
         app = StartScreenUpdateTestApp()
         async with app.run_test(size=(120, 40)) as pilot:

@@ -160,9 +160,12 @@ Install development dependencies:
 Run checks:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -I tools\verify.py
+.\.venv\Scripts\python.exe -m ruff check --no-cache .
 ```
+
+See [isolated verification](CONTRIBUTING.md#isolated-verification) for targeted runs,
+Windows runtime requirements and the differences from direct pytest startup.
 
 The project currently uses the `pushingkarmaorg/python-plexapi` GitHub fork of `plexapi`. That keeps
 the dependency source visible, but it also means installs need GitHub access. If this fork is no

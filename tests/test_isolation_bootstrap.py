@@ -139,7 +139,8 @@ def test_provider_and_resource_barriers(tmp_path):
 import socket
 socket.socket.connect = lambda *args: None
 iso.install()
-import keyring
+keyring = sys.modules['keyring']
+assert not hasattr(keyring, '__file__')
 from media_essentials_library import config
 from media_essentials_library.services import plex
 for action in (
@@ -157,3 +158,15 @@ for action in (
 assert iso._violations == ['direct keyring access', 'external configuration',
                            'Plex account', 'Plex server']
 """, tmp_path)
+
+
+def test_launcher_ignores_inherited_pytest_options(tmp_path):
+    env = dict(os.environ, PYTEST_ADDOPTS="--noconftest --invalid-option",
+               PYTEST_PLUGINS="nonexistent_mel_plugin", TEXTUAL_LOG=str(tmp_path / "log"))
+    result = subprocess.run(
+        [sys.executable, "-I", "tools/verify.py", "--collect-only", "tests/test_config.py"],
+        cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True, timeout=30,
+    )
+    assert result.returncode == 0
+    assert b"test_save_config_keeps_token_out_of_config_file" in result.stdout
+    assert not (tmp_path / "log").exists()

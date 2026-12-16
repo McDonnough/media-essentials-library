@@ -81,6 +81,8 @@ def _network():
     def remember_listener(sock, *args, **kwargs):
         result = listen(sock, *args, **kwargs)
         if hasattr(_pair, "listener") and sock.getsockname()[0] in ("127.0.0.1", "::1"):
+            # Restricted Windows hosts can silently discard the local connection.
+            sock.settimeout(5)
             _pair.listener = sock
         return result
 
@@ -113,25 +115,26 @@ def _network():
         setattr(webbrowser, name, deny("browser"))
 
     if sys.platform == "win32":
-        # Proactor uses ConnectEx directly, bypassing socket.connect.
-        from asyncio.proactor_events import BaseProactorEventLoop
+        # The Windows proactor calls Winsock directly for TCP and UDP.
+        from asyncio.windows_events import IocpProactor
 
-        original = BaseProactorEventLoop.sock_connect
+        original = IocpProactor.connect
 
-        async def sock_connect(loop, sock, address):
-            if not _allowed(address):
+        def connect(proactor, sock, address):
+            if sock.type != socket.SOCK_STREAM or not _allowed(address):
                 deny("async connection")()
-            return await original(loop, sock, address)
+            return original(proactor, sock, address)
 
-        BaseProactorEventLoop.sock_connect = sock_connect
+        IocpProactor.connect = connect
+        IocpProactor.sendto = deny("async datagram")
 
 
 def install():
     global _session, root, directory
     if _session is not None:
         return
-    if any(name in sys.modules for name in ("media_essentials_library", "plexapi",
-                                            "keyring", "textual")):
+    integrations = {"media_essentials_library", "plexapi", "keyring", "textual"}
+    if integrations.intersection(sys.modules):
         raise IsolationViolation("Integration imported before protection")
     _initial_threads.update(threading.enumerate())
     session = tempfile.TemporaryDirectory(prefix="mel-check-")
@@ -141,6 +144,7 @@ def install():
         if name.startswith(("PLEXAPI_", "TEXTUAL_")) or name.upper().endswith("_PROXY"):
             del os.environ[name]
     os.environ["NO_PROXY"] = "*"
+    os.environ["NETRC"] = str(root / "empty.netrc")
     ini = root / "config.ini"
     ini.write_text("[header]\nidentifier = mel-verification\ndevice_name = synthetic\n")
     os.environ["PLEXAPI_CONFIG_PATH"] = str(ini)
@@ -158,8 +162,11 @@ def install():
     with patch("uuid.getnode", return_value=1):
         import plexapi
 
-    if (plexapi.CONFIG_PATH != str(ini) or plexapi.X_PLEX_IDENTIFIER != "mel-verification"
-            or not isinstance(plexapi.loghandler, logging.NullHandler)):
+    if (
+        plexapi.CONFIG_PATH != str(ini)
+        or plexapi.X_PLEX_IDENTIFIER != "mel-verification"
+        or not isinstance(plexapi.loghandler, logging.NullHandler)
+    ):
         raise IsolationViolation("Unsupported PlexAPI configuration or logging")
     from plexapi.myplex import MyPlexAccount
     from plexapi.server import PlexServer
@@ -180,8 +187,10 @@ def install():
     original = config.get_config_path
 
     def config_path(config_dir=None):
-        if config_dir is not None and not Path(config_dir).resolve().is_relative_to(root):
-            deny("external configuration")()
+        if config_dir is not None:
+            path = Path(config_dir)
+            if not path.is_relative_to(root) or not path.resolve().is_relative_to(root):
+                deny("external configuration")()
         return original(config_dir)
 
     config.get_config_path = config_path

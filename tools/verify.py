@@ -5,6 +5,8 @@ from pathlib import Path
 
 
 def main():
+    if not sys.flags.isolated:
+        raise SystemExit("Run python -I tools/verify.py for isolated interpreter startup")
     root = Path(__file__).resolve().parents[1]
     os.chdir(root)
     sys.path[:0] = [str(root), str(root / "src")]
@@ -27,7 +29,12 @@ def main():
     isolation.install()
     import pytest
 
-    return pytest.main(["-c", "pyproject.toml", "-p", "no:cacheprovider", *args])
+    if not any(not arg.startswith("-") for arg in args):
+        args.append("tests")
+    result = pytest.main(["-c", "pyproject.toml", "-p", "no:cacheprovider", *args])
+    if not result:
+        isolation.check()
+    return result
 
 
 if __name__ == "__main__":
