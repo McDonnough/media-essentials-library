@@ -1,6 +1,6 @@
 # Media Essentials Library — Agent instructions
 
-Operational summary of the owner-approved engineering contract v1.0.
+Operational summary of the owner-approved engineering contract.
 Follow CONTRIBUTING.md and SECURITY.md. Only the owner may change this policy,
 expand agent authority or grant a scoped exception.
 
@@ -21,9 +21,11 @@ do not confer engineering authority or human acceptance.
 
 - Confirm the outcome, scope, acceptance criteria, authority and safe verification
   path before implementation. Identify any gaps requiring owner acceptance.
-- Preserve the existing Python/Textual stack, behaviour and component responsibilities.
-  Screens handle interaction, features implement workflows and rules, models carry
-  data, services integrate external systems and widgets provide reusable UI.
+- Read [product scope](docs/product.md) for supported environments, resource
+  boundaries and localisation commitments. Follow the [architecture guide](docs/architecture.md)
+  for component responsibilities, workflows and documented exceptions.
+- Preserve the existing Python/Textual stack and behaviour. Obtain owner approval
+  before introducing or materially extending direct screen-to-service access.
 - Decide local implementation details independently. Change multiple components
   as needed and keep supporting refactoring proportionate. Report unrelated findings.
 - Obtain approval for changes to product requirements, domain semantics, architecture,
@@ -46,7 +48,7 @@ do not confer engineering authority or human acceptance.
 
 ## Temporary verification restrictions
 
-Until the owner accepts Phase 0.4 isolation, these restrictions apply even to the
+Until the owner accepts test isolation, these restrictions apply even to the
 general verification commands in README.md and CONTRIBUTING.md.
 
 - Use static inspection, Ruff with `check --no-cache .` and direct bundled locale
@@ -85,8 +87,9 @@ general verification commands in README.md and CONTRIBUTING.md.
 - Escalate material ambiguity, scope expansion, protected decisions or unsafe
   verification. Explain evidence, options, recommendation and consequences of delay.
   Pause affected work and continue safe independent tasks.
-- Verify acceptance criteria, add relevant regression tests, maintain translations
-  and documentation, and review the full diff. Never weaken checks to obtain a pass.
+- Verify acceptance criteria, add relevant regression tests and maintain translations.
+  Update affected documentation in the same task when documented behaviour, boundaries,
+  compatibility or procedures change. Review the full diff. Never weaken checks to pass.
 - Report outcome, changes, checks and results, Git/PR status, remaining risks and
   decisions. Identify skipped or blocked checks and why. Mark required verification
   incomplete unless the owner explicitly accepts the gap.
