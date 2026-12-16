@@ -9,6 +9,8 @@ from tools import isolation
 
 
 def test_credentials_and_default_paths(tmp_path):
+    assert isolation.root == isolation.root.resolve(strict=True)
+    assert tmp_path.is_relative_to(isolation.root)
     assert config.get_config_path() == tmp_path / "mel" / "config.json"
     assert logging_config.get_log_path().parent == tmp_path / "mel"
     assert config.load_config() == PlexServerConfig()

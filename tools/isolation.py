@@ -138,7 +138,8 @@ def install():
         raise IsolationViolation("Integration imported before protection")
     _initial_threads.update(threading.enumerate())
     session = tempfile.TemporaryDirectory(prefix="mel-check-")
-    root = Path(session.name)
+    # pytest resolves basetemp. Windows TEMP may use a short (8.3) user name.
+    root = Path(session.name).resolve(strict=True)
     directory = root / "collection"
     for name in list(os.environ):
         if name.startswith(("PLEXAPI_", "TEXTUAL_")) or name.upper().endswith("_PROXY"):
