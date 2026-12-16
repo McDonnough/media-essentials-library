@@ -136,6 +136,16 @@ changing resources or dynamic imports. The executable bundles locales, the logo,
 keyring backends and version information. [Version lookup](../src/media_essentials_library/services/updates.py)
 tries installed metadata before the bundled version. Avoid assuming a source checkout.
 
+## Verification boundaries
+
+The [guarded launcher](../tools/verify.py) and root pytest configuration share
+[test-only protection](../tools/isolation.py). PlexAPI reads configuration at import,
+so the synthetic dependency environment and transport guards precede collection.
+Each test gets fresh MEL paths and fake credentials. The fixture clears the configured
+Plex client, metadata cache and throttle timestamp on both sides of a successful test
+boundary. Background work must finish before state can be reused. See the
+[verification procedure](../CONTRIBUTING.md#isolated-verification).
+
 ## Maintaining decisions
 
 Update this guide with approved boundary changes and remove exceptions when
