@@ -1,6 +1,6 @@
 # Media Essentials Library — Agent instructions
 
-Operational summary of the owner-approved engineering contract v1.0.
+Operational summary of the owner-approved engineering contract.
 Follow CONTRIBUTING.md and SECURITY.md. Only the owner may change this policy,
 expand agent authority or grant a scoped exception.
 
@@ -48,7 +48,7 @@ do not confer engineering authority or human acceptance.
 
 ## Temporary verification restrictions
 
-Until the owner accepts Phase 0.4 isolation, these restrictions apply even to the
+Until the owner accepts test isolation, these restrictions apply even to the
 general verification commands in README.md and CONTRIBUTING.md.
 
 - Use static inspection, Ruff with `check --no-cache .` and direct bundled locale

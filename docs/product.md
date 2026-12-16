@@ -63,8 +63,8 @@ complete external translations.
 
 ## Deliberately deferred decisions
 
-- **Q1 — Audience and distribution.** The current personal use case and Windows
+- **Audience and distribution.** The current personal use case and Windows
   releases leave the long-term audience and distribution strategy open.
-- **Q2 — Provider scope.** Current Plex support does not establish permanent
+- **Provider scope.** Current Plex support does not establish permanent
   exclusivity. Other providers, such as Jellyfin, remain possibilities without
   a commitment to implement or support them.

@@ -10,7 +10,7 @@ precedents for new work nor authorisation to refactor them.
 
 ## Where new work belongs
 
-**Approved direction (A1.2, A2.2, A3.2)**
+**Approved direction**
 
 | Component | Responsibility |
 | --- | --- |
@@ -60,7 +60,7 @@ on dismissal so the start screen can update its labels.
 
 ## Execution and workflow examples
 
-**Approved direction (B1.2).** Keep network I/O and materially blocking work off
+**Approved direction.** Keep network I/O and materially blocking work off
 the UI execution path. Prefer existing Textual workers. Small, bounded local
 operations can run synchronously. Keep UI changes in the Textual UI context.
 Consider repeat execution, progress, failure recovery, dismissal, stale results
@@ -73,13 +73,13 @@ request has stopped.
   starts a threaded scan worker and passes progress back with `call_from_thread`.
   [scan_library_for_missing_episodes()](../src/media_essentials_library/features/missing_episodes.py)
   coordinates Plex and TVMaze retrieval. An unhandled lookup error can end the scan.
-  Library discovery still contacts Plex directly during `compose()` (R10).
+  Library discovery still contacts Plex directly during `compose()`.
   The comparison function `find_missing_episodes()` itself fetches metadata, so a
   test of that calculation must also isolate the lookup.
 - **Duplicate Finder.** [LibraryComparisonScreen](../src/media_essentials_library/screens/library_comparison.py)
   starts discovery on mount when a token is available. Its preload worker counts
   individual server failures and continues. Its comparison worker retrieves both
-  inventories. This multi-step orchestration still lives in the screen (R12).
+  inventories. This multi-step orchestration still lives in the screen.
   [find_library_duplicates()](../src/media_essentials_library/features/library_comparison.py)
   demonstrates the preferred calculation boundary by taking records as input
   and returning matches without I/O. Both tools handle worker completion and
@@ -87,7 +87,7 @@ request has stopped.
 
 ## Integration and state ownership
 
-**Approved direction (B2.2, B3.2).** Prefer application records such as
+**Approved direction.** Prefer application records such as
 [PlexMediaItem](../src/media_essentials_library/models/plex.py) for calculations
 and presentation. Keep provider clients, credentials and protocol objects near
 the relevant integration. Plex-specific records are appropriate. Introduce
@@ -102,13 +102,13 @@ treatment of empty or failed lookups, sensitivity and how tests isolate it.
 
 | Resource | Lifetime and behaviour |
 | --- | --- |
-| [Configured Plex client](../src/media_essentials_library/services/plex.py) | Missing Episode Finder uses the saved URL and token. The process caches `get_plex_server()` without a key derived from settings. Saving settings does not call `reset_plex_server()`, so the old connection can survive a change (R03). |
-| Discovered Plex clients | Duplicate Finder uses the account token for discovery and resource-specific credentials for connections. Raw PlexAPI resources cross the service boundary and the screen retains connected clients (R13). |
-| [TVMaze metadata](../src/media_essentials_library/services/metadata.py) | The service throttles requests and retries HTTP 429. It caches episode lists by show title for the process, including empty results for HTTP 404. There is no expiry. Throttle state is also shared across calls (R14). |
+| [Configured Plex client](../src/media_essentials_library/services/plex.py) | Missing Episode Finder uses the saved URL and token. The process caches `get_plex_server()` without a key derived from settings. Saving settings does not call `reset_plex_server()`, so the old connection can survive a change. |
+| Discovered Plex clients | Duplicate Finder uses the account token for discovery and resource-specific credentials for connections. Raw PlexAPI resources cross the service boundary and the screen retains connected clients. |
+| [TVMaze metadata](../src/media_essentials_library/services/metadata.py) | The service throttles requests and retries HTTP 429. It caches episode lists by show title for the process, including empty results for HTTP 404. There is no expiry. Throttle state is also shared across calls. |
 
 ## Configuration and credentials
 
-**Approved direction (B3.2).** Configuration coordinates preferences and
+**Approved direction.** Configuration coordinates preferences and
 persistence. Keep secret operations in the credential service and avoid loading
 credentials for preference-only consumers where practical. Keep authentication
 material out of diagnostics and ordinary object representations.
@@ -116,10 +116,10 @@ material out of diagnostics and ordinary object representations.
 **Current implementation.** [Configuration](../src/media_essentials_library/config.py)
 stores URL, language and date format in JSON under the platform-specific app
 directory. The runtime configuration also holds the token. Even language-only
-reads can reach the [OS keyring](../src/media_essentials_library/services/secrets.py)
-(R01). A failed keyring read is treated as empty. A legacy JSON token can then
+reads can reach the [OS keyring](../src/media_essentials_library/services/secrets.py).
+A failed keyring read is treated as empty. A legacy JSON token can then
 be used. Saving writes or deletes the keyring entry before writing JSON. The
-updates are not atomic (R11). A temporary JSON directory still uses the real
+updates are not atomic. A temporary JSON directory still uses the real
 keyring unless tests isolate credential access separately.
 
 ## Presentation and distribution
