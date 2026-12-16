@@ -17,6 +17,7 @@ _violations = []
 _pair = threading.local()
 _endpoints = set()
 _session = None
+_initial_threads = set()
 credentials = {}
 
 
@@ -33,6 +34,10 @@ def deny(operation, exception=IsolationViolation):
 
 
 def check():
+    if set(threading.enumerate()) - _initial_threads:
+        deny("unfinished background thread")()
+    if _endpoints:
+        deny("unclosed local service permission")()
     with _lock:
         if _violations:
             raise IsolationViolation("Unexpected operation(s): " + ", ".join(_violations))
@@ -128,6 +133,7 @@ def install():
     if any(name in sys.modules for name in ("media_essentials_library", "plexapi",
                                             "keyring", "textual")):
         raise IsolationViolation("Integration imported before protection")
+    _initial_threads.update(threading.enumerate())
     session = tempfile.TemporaryDirectory(prefix="mel-check-")
     root = Path(session.name)
     directory = root / "collection"
@@ -144,7 +150,10 @@ def install():
     fake.get_password = lambda service, key: credentials.get((service, key))
     fake.set_password = lambda service, key, value: credentials.update({(service, key): value})
     fake.delete_password = lambda service, key: credentials.pop((service, key), None)
-    sys.modules["keyring"] = fake
+    barrier = ModuleType("keyring")
+    for method in ("get_password", "set_password", "delete_password", "get_keyring"):
+        setattr(barrier, method, deny("direct keyring access"))
+    sys.modules["keyring"] = barrier
 
     with patch("uuid.getnode", return_value=1):
         import plexapi
@@ -164,6 +173,9 @@ def install():
 
     paths.user_config_dir = lambda *args, **kwargs: str(directory)
     from media_essentials_library import config
+    from media_essentials_library.services import secrets
+
+    secrets._load_keyring = lambda: fake
 
     original = config.get_config_path
 

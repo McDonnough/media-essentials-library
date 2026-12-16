@@ -1,7 +1,9 @@
 """Fresh-process probes use only synthetic resources below the guards."""
+import logging
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import plexapi
@@ -98,4 +100,60 @@ def test_caught():
 result = pytest.main(['-p', 'no:cacheprovider', '--noconftest', str(test)], plugins=[conftest])
 assert result == pytest.ExitCode.TESTS_FAILED
 assert iso._violations == ['HTTP request']
+""", tmp_path)
+
+
+def test_logging_in_child(tmp_path):
+    before = (list(logging.root.handlers), sys.excepthook, threading.excepthook)
+    probe("""
+iso.install()
+from media_essentials_library.logging_config import configure_logging, shutdown_logging
+path = configure_logging()
+assert path.parent == iso.directory and path.is_file()
+shutdown_logging()
+""", tmp_path)
+    assert before == (logging.root.handlers, sys.excepthook, threading.excepthook)
+
+
+def test_unfinished_thread(tmp_path):
+    probe("""
+import threading
+iso.install()
+release = threading.Event()
+worker = threading.Thread(target=release.wait, args=(5,))
+worker.start()
+try:
+    iso.check()
+except iso.IsolationViolation as error:
+    assert 'unfinished' in str(error)
+else:
+    raise AssertionError
+finally:
+    release.set()
+    worker.join()
+""", tmp_path)
+
+
+def test_provider_and_resource_barriers(tmp_path):
+    probe("""
+import socket
+socket.socket.connect = lambda *args: None
+iso.install()
+import keyring
+from media_essentials_library import config
+from media_essentials_library.services import plex
+for action in (
+    lambda: keyring.get_password('test', 'test'),
+    lambda: config.get_config_path(iso.root.parent / 'decoy'),
+    lambda: plex.MyPlexAccount(token='synthetic'),
+    lambda: plex.PlexServer('https://example.invalid', 'synthetic'),
+):
+    try:
+        action()
+    except iso.IsolationViolation:
+        pass
+    else:
+        raise AssertionError
+assert iso._violations == ['direct keyring access', 'external configuration',
+                           'Plex account', 'Plex server']
 """, tmp_path)
